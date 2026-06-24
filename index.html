@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星露谷物�?- 作物收益计算�?/title>
+<style>
+  
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #f5ebe0;
+    color: #3a2a1a;
+    min-height: 100vh;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #2d5a27 0%, #1a3a15 100%);
+    padding: 20px 24px;
+    text-align: center;
+    border-bottom: 4px solid #8b5e3c;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+
+  .header h1 {
+    font-family: 'Segoe UI', monospace; font-size: 16px;
+    font-size: 18px;
+    color: #f0e6c0;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #1a3a15;
+  }
+
+  .header p {
+    color: #b8a88a;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .season-tabs {
+    display: flex;
+    gap: 6px;
+  }
+
+  .season-btn {
+    padding: 10px 24px;
+    border: 2px solid #8b5e3c;
+    border-radius: 6px;
+    background: #e8d5b7;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    color: #5a3a1a;
+    transition: all 0.15s;
+  }
+
+  .season-btn:hover { background: #dcc8a8; }
+  .season-btn.active {
+    background: #2d5a27;
+    color: #f0e6c0;
+    border-color: #1a3a15;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  .mode-switch {
+    display: flex;
+    gap: 4px;
+    background: #e8d5b7;
+    border: 2px solid #8b5e3c;
+    border-radius: 6px;
+    padding: 3px;
+  }
+
+  .mode-btn {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: #5a3a1a;
+    transition: all 0.15s;
+  }
+
+  .mode-btn:hover { background: rgba(255,255,255,0.4); }
+  .mode-btn.active {
+    background: #2d5a27;
+    color: #f0e6c0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  .budget-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .budget-box label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #5a3a1a;
+  }
+
+  .budget-box input {
+    width: 110px;
+    padding: 8px 10px;
+    border: 2px solid #8b5e3c;
+    border-radius: 6px;
+    font-size: 15px;
+    background: #fff;
+    color: #3a2a1a;
+    text-align: right;
+  }
+
+  .budget-box input:focus { outline: none; border-color: #2d5a27; }
+
+  .legend {
+    font-size: 12px;
+    color: #8a7a6a;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .legend-dot.direct { background: #5a8a5a; }
+  .legend-dot.keg { background: #b08040; }
+  .legend-dot.jar { background: #c06060; }
+
+  .table-wrap {
+    background: #fff;
+    border-radius: 10px;
+    border: 2px solid #c8b898;
+    overflow-x: auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+  }
+
+  thead th {
+    background: #2d5a27;
+    color: #f0e6c0;
+    padding: 12px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: right;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    position: relative;
+  }
+
+  thead th:first-child { text-align: left; padding-left: 14px; }
+  thead th::after {
+    content: '';
+    margin-left: 4px;
+    opacity: 0.4;
+  }
+  thead th.sort-asc::after { content: '�?; opacity: 1; }
+  thead th.sort-desc::after { content: '�?; opacity: 1; }
+
+  tbody tr {
+    border-bottom: 1px solid #e0d5c5;
+    transition: background 0.1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f0f7ee; }
+
+  tbody td {
+    padding: 11px 10px;
+    text-align: right;
+    font-size: 14px;
+    color: #3a2a1a;
+  }
+
+  tbody td:first-child {
+    text-align: left;
+    padding-left: 14px;
+    font-weight: 600;
+  }
+
+  tbody td .note {
+    display: block;
+    font-size: 11px;
+    color: #8a7a6a;
+    font-weight: 400;
+    margin-top: 1px;
+  }
+
+  .mode-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-left: 4px;
+  }
+
+  .mode-badge.keg { background: #f0e0c0; color: #8b5e3c; }
+  .mode-badge.jar { background: #f0d0d0; color: #a04040; }
+
+  .num-positive { color: #2d5a27; font-weight: 600; }
+  .num-negative { color: #b04040; }
+  .num-top { color: #8b5e3c; font-weight: 700; }
+
+  .processing-col {
+    border-left: 2px dashed #d8cdbd;
+  }
+
+  .stats-bar {
+    display: flex;
+    gap: 20px;
+    padding: 12px 16px;
+    background: #f0ebe0;
+    border-bottom: 1px solid #d8cdbd;
+    font-size: 13px;
+    color: #5a4a3a;
+    flex-wrap: wrap;
+  }
+
+  .stats-bar .stat { display: flex; gap: 4px; }
+  .stats-bar .stat-val { font-weight: 700; color: #2d5a27; }
+
+  .recommend {
+    display: flex;
+    gap: 16px;
+    padding: 14px 16px;
+    background: #f0f7ee;
+    border-bottom: 1px solid #d8cdbd;
+    font-size: 14px;
+    color: #3a2a1a;
+    flex-wrap: wrap;
+  }
+
+  .recommend-label { font-weight: 700; color: #5a3a1a; margin-right: 4px; }
+  .recommend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .recommend-item .crop-name { font-weight: 600; color: #2d5a27; }
+  .recommend-item .crop-val { color: #8b5e3c; }
+
+  .empty-msg {
+    padding: 40px;
+    text-align: center;
+    color: #8a7a6a;
+    font-size: 15px;
+  }
+
+  .footer {
+    text-align: center;
+    padding: 20px;
+    color: #8a7a6a;
+    font-size: 12px;
+  }
+
+  @media (max-width: 700px) {
+    .header h1 { font-size: 14px; }
+    .controls { flex-direction: column; align-items: stretch; }
+    .budget-box { margin-left: 0; justify-content: flex-end; }
+    .season-tabs, .mode-switch { justify-content: center; }
+    .mode-switch { align-self: center; }
+    thead th, tbody td { font-size: 12px; padding: 8px 6px; }
+    thead th:first-child, tbody td:first-child { padding-left: 8px; }
+    .stats-bar { font-size: 12px; gap: 12px; }
+    .recommend { font-size: 12px; gap: 10px; }
+    .legend { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>�?作物收益计算�?�?/h1>
+  <p>一键算出种什么最赚钱 · 酿酒/腌制利润对比 · 数据基于星露�?1.6</p>
+</div>
+
+<div class="container">
+
+  <div class="controls">
+    <div class="season-tabs" id="seasonTabs">
+      <button class="season-btn active" data-season="spring">🌱 春季</button>
+      <button class="season-btn" data-season="summer">☀�?夏季</button>
+      <button class="season-btn" data-season="fall">🍂 秋季</button>
+    </div>
+    <div class="mode-switch" id="modeSwitch">
+      <button class="mode-btn active" data-mode="direct">直接出售</button>
+      <button class="mode-btn" data-mode="keg">🛢 酿酒</button>
+      <button class="mode-btn" data-mode="jar">🥫 腌制</button>
+    </div>
+    <div class="budget-box">
+      <label for="budget">💰 本金</label>
+      <input type="number" id="budget" value="5000" min="0" step="500">
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="legend-dot direct"></span> 直接出售</span>
+    <span class="legend-item"><span class="legend-dot keg"></span> 小桶加工（酿�?果汁�?/span>
+    <span class="legend-item"><span class="legend-dot jar"></span> 罐头瓶加工（果酱/腌菜�?/span>
+    <span style="color:#8a7a6a;">| 加工利润已扣除了作物本身的价值，按加工设备计算日均利�?/span>
+  </div>
+
+  <div class="table-wrap">
+    <div class="stats-bar" id="statsBar">
+      <div class="stat">作物: <span class="stat-val" id="cropCount">0</span></div>
+      <div class="stat">最佳日均利�? <span class="stat-val" id="bestDaily">-</span></div>
+      <div class="stat">最佳季净利润: <span class="stat-val" id="bestNet">-</span></div>
+    </div>
+
+    <div class="recommend" id="recommendBar">
+      <span class="recommend-label">🏆 推荐种植</span>
+      <span id="recommendList">选一个季�?..</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th data-sort="name">作物</th>
+          <th data-sort="seedCost">种子�?/th>
+          <th data-sort="growthDays">生长</th>
+          <th data-sort="harvests">收成</th>
+          <th data-sort="totalRevenue">总收�?/th>
+          <th data-sort="netProfit">净利润</th>
+          <th data-sort="profitPerDay" class="sort-desc">日均利润</th>
+          <th data-sort="roi">ROI</th>
+        </tr>
+      </thead>
+      <tbody id="cropTableBody">
+        <tr><td colspan="8" class="empty-msg">加载�?..</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    数据来源于星露谷物语 Wiki | 按列标题排序 | 加工利润基于基础品质 &amp; 加工设备无限量假�?  </div>
+</div>
+
+<script>
+const CROPS = [
+  {id:"parsnip",name:"防风�?,type:"veg",season:"spring",seedCost:20,sellPrice:35,growthDays:4,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"garlic",name:"大蒜",type:"veg",season:"spring",seedCost:40,sellPrice:60,growthDays:4,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"potato",name:"土豆",type:"veg",season:"spring",seedCost:50,sellPrice:80,growthDays:6,regrowth:null,avgYield:1.2,isMultiHarvest:false,note:"�?0%额外产出1�?},
+  {id:"tulip",name:"郁金�?,type:"flower",season:"spring",seedCost:20,sellPrice:30,growthDays:6,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"bluejazz",name:"蓝爵",type:"flower",season:"spring",seedCost:30,sellPrice:50,growthDays:7,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"kale",name:"甘蓝�?,type:"veg",season:"spring",seedCost:70,sellPrice:110,growthDays:6,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"strawberry",name:"草莓",type:"fruit",season:"spring",seedCost:100,sellPrice:120,growthDays:8,regrowth:4,avgYield:1,isMultiHarvest:true,note:"蛋蛋�?},
+  {id:"greenbean",name:"绿豆",type:"veg",season:"spring",seedCost:60,sellPrice:40,growthDays:10,regrowth:3,avgYield:1,isMultiHarvest:true,note:"需搭架"},
+  {id:"cauliflower",name:"花椰�?,type:"veg",season:"spring",seedCost:80,sellPrice:175,growthDays:12,regrowth:null,avgYield:1,isMultiHarvest:false,note:"可能巨型"},
+  {id:"rhubarb",name:"大黄",type:"fruit",season:"spring",seedCost:100,sellPrice:220,growthDays:13,regrowth:null,avgYield:1,isMultiHarvest:false,note:"绿洲"},
+  {id:"rice",name:"稻苗",type:"grain",season:"spring",seedCost:40,sellPrice:30,growthDays:6,regrowth:null,avgYield:1,isMultiHarvest:false,note:"水边4�?},
+  {id:"blueberry",name:"蓝莓",type:"fruit",season:"summer",seedCost:80,sellPrice:50,growthDays:13,regrowth:4,avgYield:3,isMultiHarvest:true},
+  {id:"hotsummer",name:"辣椒",type:"fruit",season:"summer",seedCost:40,sellPrice:40,growthDays:5,regrowth:3,avgYield:1.14,isMultiHarvest:true},
+  {id:"tomato",name:"西红�?,type:"fruit",season:"summer",seedCost:50,sellPrice:60,growthDays:11,regrowth:4,avgYield:2.08,isMultiHarvest:true},
+  {id:"hops",name:"啤酒�?,type:"veg",season:"summer",seedCost:60,sellPrice:25,growthDays:11,regrowth:1,avgYield:1,isMultiHarvest:true,note:"需搭架/淡啤300g"},
+  {id:"radish",name:"萝卜",type:"veg",season:"summer",seedCost:40,sellPrice:90,growthDays:6,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"wheat",name:"小麦",type:"grain",season:"summer",seedCost:10,sellPrice:25,growthDays:4,regrowth:null,avgYield:1,isMultiHarvest:false,note:"啤酒200g"},
+  {id:"poppy",name:"罂粟",type:"flower",season:"summer",seedCost:100,sellPrice:140,growthDays:7,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"summerspangle",name:"夏季亮片",type:"flower",season:"summer",seedCost:50,sellPrice:90,growthDays:8,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"melon",name:"甜瓜",type:"fruit",season:"summer",seedCost:80,sellPrice:250,growthDays:12,regrowth:null,avgYield:1,isMultiHarvest:false,note:"可能巨型"},
+  {id:"redcabbage",name:"红甘�?,type:"veg",season:"summer",seedCost:100,sellPrice:260,growthDays:9,regrowth:null,avgYield:1,isMultiHarvest:false,note:"第二�?},
+  {id:"starfruit",name:"杨桃",type:"fruit",season:"summer",seedCost:400,sellPrice:750,growthDays:13,regrowth:null,avgYield:1,isMultiHarvest:false,note:"酿酒2250g"},
+  {id:"sunflower",name:"向日�?,type:"flower",season:"summer",seedCost:200,sellPrice:80,growthDays:8,regrowth:null,avgYield:1,isMultiHarvest:false,note:"�?-2种子"},
+  {id:"corn",name:"玉米",type:"veg",season:"summer",seedCost:150,sellPrice:50,growthDays:14,regrowth:4,avgYield:1.14,isMultiHarvest:true,note:"跨季"},
+  {id:"pumpkin",name:"南瓜",type:"veg",season:"fall",seedCost:100,sellPrice:320,growthDays:13,regrowth:null,avgYield:1,isMultiHarvest:false,note:"可能巨型"},
+  {id:"cranberry",name:"蔓越�?,type:"fruit",season:"fall",seedCost:240,sellPrice:75,growthDays:7,regrowth:5,avgYield:2.26,isMultiHarvest:true},
+  {id:"eggplant",name:"茄子",type:"fruit",season:"fall",seedCost:20,sellPrice:60,growthDays:5,regrowth:5,avgYield:1.34,isMultiHarvest:true},
+  {id:"grape",name:"葡萄",type:"fruit",season:"fall",seedCost:60,sellPrice:80,growthDays:10,regrowth:3,avgYield:1,isMultiHarvest:true,note:"需搭架"},
+  {id:"yam",name:"山药",type:"veg",season:"fall",seedCost:60,sellPrice:160,growthDays:10,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"bokchoy",name:"小白�?,type:"veg",season:"fall",seedCost:50,sellPrice:80,growthDays:4,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"amaranth",name:"苋菜",type:"veg",season:"fall",seedCost:70,sellPrice:150,growthDays:7,regrowth:null,avgYield:1,isMultiHarvest:false},
+  {id:"beet",name:"甜菜",type:"veg",season:"fall",seedCost:20,sellPrice:100,growthDays:6,regrowth:null,avgYield:1,isMultiHarvest:false,note:"制糖3:1"},
+  {id:"artichoke",name:"洋蓟",type:"veg",season:"fall",seedCost:30,sellPrice:160,growthDays:8,regrowth:null,avgYield:1,isMultiHarvest:false,note:"第二�?},
+  {id:"fairyrose",name:"玫瑰仙子",type:"flower",season:"fall",seedCost:200,sellPrice:290,growthDays:12,regrowth:null,avgYield:1,isMultiHarvest:false,note":"提高蜂蜜品质"},
+  {id:"sweetgemberry",name:"甜宝石莓",type:"fruit",season:"fall",seedCost:1000,sellPrice:3000,growthDays:24,regrowth:null,avgYield:1,isMultiHarvest:false,note:"稀有种�?},
+  {id:"ancientfruit",name:"上古水果",type:"fruit",season:"spring",seedCost:0,sellPrice:550,growthDays:28,regrowth:7,avgYield:1,isMultiHarvest:true,note:"三季"}
+];
+
+// --- Processing formulas ---
+function getKegPrice(crop) {
+  if (crop.id === 'hops') return 300;
+  if (crop.id === 'wheat') return 200;
+  if (crop.type === 'fruit') return Math.round(crop.sellPrice * 3);
+  if (crop.type === 'veg') return Math.round(crop.sellPrice * 2.25);
+  return null; // flowers, grain can't be kegged
+}
+
+function getKegProcessDays(crop) {
+  if (crop.id === 'hops') return 2;
+  if (crop.id === 'wheat') return 2;
+  return 7;
+}
+
+function getJarPrice(crop) {
+  if (crop.type === 'fruit') return crop.sellPrice * 2 + 50;
+  if (crop.type === 'veg') return crop.sellPrice * 2 + 50;
+  return null;
+}
+
+function getJarProcessDays(_crop) {
+  return 4;
+}
+
+// --- Core calculation ---
+const SEASON_DAYS = 28;
+let currentSeason = 'spring';
+let currentMode = 'direct';
+let sortKey = 'profitPerDay';
+let sortAsc = false;
+
+function calcHarvests(crop) {
+  if (crop.isMultiHarvest && crop.regrowth) {
+    const remaining = SEASON_DAYS - crop.growthDays;
+    const extra = remaining > 0 ? Math.floor(remaining / crop.regrowth) : 0;
+    return 1 + extra;
+  }
+  return 1;
+}
+
+function calcDirect(crop) {
+  const harvests = calcHarvests(crop);
+  const totalRevenue = Math.round(crop.sellPrice * crop.avgYield * harvests);
+  const netProfit = totalRevenue - crop.seedCost;
+  const profitPerDay = crop.isMultiHarvest && crop.regrowth
+    ? Math.round((netProfit / SEASON_DAYS) * 10) / 10
+    : Math.round(((crop.sellPrice * crop.avgYield - crop.seedCost) / crop.growthDays) * 10) / 10;
+  const roi = crop.seedCost > 0 ? Math.round((netProfit / crop.seedCost) * 100) : 9999;
+  return { harvests, totalRevenue, netProfit, profitPerDay, roi };
+}
+
+function calcProcessed(crop, getPrice, getProcessDays) {
+  const processPrice = getPrice(crop);
+  if (processPrice === null) return null;
+  const processDays = getProcessDays(crop);
+  const harvests = calcHarvests(crop);
+  const totalUnits = Math.round(crop.avgYield * harvests);
+  const totalRevenue = Math.round(processPrice * totalUnits);
+  const netProfit = totalRevenue - crop.seedCost;
+
+  const dailyFromCrop = crop.isMultiHarvest && crop.regrowth
+    ? netProfit / SEASON_DAYS
+    : (processPrice * crop.avgYield - crop.seedCost) / crop.growthDays;
+
+  const profitPerDay = Math.round(dailyFromCrop * 10) / 10;
+  const roi = crop.seedCost > 0 ? Math.round((netProfit / crop.seedCost) * 100) : 9999;
+  return { harvests, totalRevenue, netProfit, profitPerDay, roi, processDays, totalUnits };
+}
+
+function getCropsForSeason(season) {
+  return CROPS.filter(c => c.season === season || (c.id === 'ancientfruit' && season === 'spring') || (c.id === 'corn' && season === 'fall'));
+}
+
+function formatGold(val) {
+  return val.toLocaleString() + 'g';
+}
+
+function render() {
+  const crops = getCropsForSeason(currentSeason);
+  const budget = parseInt(document.getElementById('budget').value) || 0;
+
+  let directMap = new Map();
+  let kegMap = new Map();
+  let jarMap = new Map();
+
+  crops.forEach(c => {
+    directMap.set(c.id, calcDirect(c));
+    const keg = calcProcessed(c, getKegPrice, getKegProcessDays);
+    if (keg) kegMap.set(c.id, keg);
+    const jar = calcProcessed(c, getJarPrice, getJarProcessDays);
+    if (jar) jarMap.set(c.id, jar);
+  });
+
+  // Pick the active calculation
+  function getResult(crop) {
+    if (currentMode === 'keg' && kegMap.has(crop.id)) return { result: kegMap.get(crop.id), mode: 'keg' };
+    if (currentMode === 'jar' && jarMap.has(crop.id)) return { result: jarMap.get(crop.id), mode: 'jar' };
+    return { result: directMap.get(crop.id), mode: 'direct' };
+  }
+
+  const rendered = crops.map(c => ({ crop: c, ...getResult(c) }));
+
+  // Sort
+  rendered.sort((a, b) => {
+    let va = a.result[sortKey], vb = b.result[sortKey];
+    if (typeof va === 'string') { va = va.toLowerCase(); vb = vb.toLowerCase(); }
+    if (va < vb) return sortAsc ? -1 : 1;
+    if (va > vb) return sortAsc ? 1 : -1;
+    return 0;
+  });
+
+  // Stats
+  document.getElementById('cropCount').textContent = crops.length;
+
+  let bestDaily = '-', bestNet = '-';
+  if (rendered.length) {
+    const byDaily = [...rendered].sort((a, b) => b.result.profitPerDay - a.result.profitPerDay);
+    bestDaily = formatGold(byDaily[0].result.profitPerDay) + '/�?(' + byDaily[0].crop.name + ')';
+    const byNet = [...rendered].sort((a, b) => b.result.netProfit - a.result.netProfit);
+    bestNet = formatGold(byNet[0].result.netProfit) + ' (' + byNet[0].crop.name + ')';
+  }
+  document.getElementById('bestDaily').textContent = bestDaily;
+  document.getElementById('bestNet').textContent = bestNet;
+
+  // Recommend
+  const top3 = [...rendered].filter(r => r.result.seedCost !== 0 || r.result.netProfit > 0).sort((a, b) => b.result.profitPerDay - a.result.profitPerDay).slice(0, 3);
+  const recEl = document.getElementById('recommendList');
+  if (top3.length) {
+    recEl.innerHTML = top3.map(r => {
+      let extra = '';
+      if (budget > 0 && r.crop.seedCost > 0) {
+        const canPlant = Math.floor(budget / r.crop.seedCost);
+        const estProfit = canPlant * r.result.netProfit;
+        extra = ` �?�?{canPlant}�?�?${formatGold(estProfit)}`;
+      }
+      const badge = r.mode !== 'direct' ? `<span class="mode-badge ${r.mode}">${r.mode === 'keg' ? '🛢�? : '🥫�?}</span>` : '';
+      return `<span class="recommend-item"><span class="crop-name">${r.crop.name}${badge}</span> <span class="crop-val">${formatGold(r.result.profitPerDay)}/�?/span>${extra}</span>`;
+    }).join(', ');
+  } else {
+    recEl.textContent = '暂无作物';
+  }
+
+  // Table
+  const tbody = document.getElementById('cropTableBody');
+  if (!rendered.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-msg">该季节暂无作物数�?/td></tr>';
+    return;
+  }
+
+  const maxPpd = rendered.reduce((m, r) => Math.max(m, r.result.profitPerDay), 0);
+  const maxNet = rendered.reduce((m, r) => Math.max(m, r.result.netProfit), 0);
+
+  function modeLabel(r) {
+    if (r.mode === 'keg') {
+      return getKegPrice(r.crop) !== null
+        ? `<span class="mode-badge keg">🛢${r.crop.id === 'hops' ? '淡啤' : r.crop.type === 'fruit' ? '�? : '果汁'}</span>`
+        : '';
+    }
+    if (r.mode === 'jar') {
+      return `<span class="mode-badge jar">🥫${r.crop.type === 'fruit' ? '果酱' : '腌菜'}</span>`;
+    }
+    return '';
+  }
+
+  tbody.innerHTML = rendered.map(r => {
+    const c = r.crop;
+    const res = r.result;
+    const ppdClass = res.profitPerDay === maxPpd && res.profitPerDay > 0 ? 'num-top' : (res.profitPerDay > 0 ? 'num-positive' : 'num-negative');
+    const netClass = res.netProfit === maxNet && res.netProfit > 0 ? 'num-top' : (res.netProfit >= 0 ? 'num-positive' : 'num-negative');
+
+    let noteHtml = '';
+    if (c.note) noteHtml = `<span class="note">${c.note}</span>`;
+
+    let extraCol = '';
+    if (currentMode === 'direct') {
+      if (kegMap.has(c.id)) {
+        const k = kegMap.get(c.id);
+        extraCol = `<span style="color:#8b5e3c;font-size:11px;">�?${formatGold(k.profitPerDay)}/�?/span>`;
+      }
+      if (jarMap.has(c.id)) {
+        const j = jarMap.get(c.id);
+        if (extraCol) extraCol += ' | ';
+        extraCol += `<span style="color:#a04040;font-size:11px;">�?${formatGold(j.profitPerDay)}/�?/span>`;
+      }
+    }
+
+    return `<tr>
+      <td>${c.name}${modeLabel(r)}${noteHtml}</td>
+      <td>${formatGold(c.seedCost)}</td>
+      <td>${c.growthDays}${currentMode !== 'direct' ? '�? + (r.mode === 'keg' ? getKegProcessDays(c) : getJarProcessDays(c)) + '加工' : ''}</td>
+      <td>${res.harvests}${c.isMultiHarvest ? '×' : ''}</td>
+      <td class="num-positive">${formatGold(res.totalRevenue)}</td>
+      <td class="${netClass}">${formatGold(res.netProfit)}</td>
+      <td class="${ppdClass}">${formatGold(res.profitPerDay)}</td>
+      <td>${res.roi === 9999 ? '-' : res.roi + '%'}</td>
+    </tr>`;
+  }).join('');
+
+  document.querySelectorAll('thead th[data-sort]').forEach(th => {
+    const key = th.dataset.sort;
+    th.classList.toggle('sort-asc', sortKey === key && sortAsc);
+    th.classList.toggle('sort-desc', sortKey === key && !sortAsc);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.season-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentSeason = btn.dataset.season;
+      render();
+    });
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentMode = btn.dataset.mode;
+      render();
+    });
+  });
+
+  document.querySelectorAll('thead th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (sortKey === key) { sortAsc = !sortAsc; }
+      else { sortKey = key; sortAsc = key === 'profitPerDay' ? false : true; }
+      render();
+    });
+  });
+
+  document.getElementById('budget').addEventListener('input', render);
+
+  render();
+});
+</script>
+
+</body>
+</html>
